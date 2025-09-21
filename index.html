@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Traffic Light Game</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#87CEEB; font-family:Arial, sans-serif; }
+  canvas { display:block; }
+  #score { position:absolute; top:10px; left:10px; font-size:36px; color:white; font-weight:bold; }
+  #message { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:48px; color:yellow; font-weight:bold; text-align:center; display:none; white-space:pre-line; }
+</style>
+</head>
+<body>
+<div id="score">0 km</div>
+<div id="message"></div>
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = window.innerWidth, H = window.innerHeight;
+canvas.width = W; canvas.height = H;
+const scoreDisplay = document.getElementById('score');
+const messageDisplay = document.getElementById('message');
+let car = { x: W/2 - 40, y: H - 120, width: 80, height: 100 };
+let roadOffset = 0;
+let moving = false;
+let gameOver = false;
+let score = 0;
+let light = 'green';
+let countdown = 3;
+
+function startCountdown(){
+  messageDisplay.style.display='block';
+  messageDisplay.innerText = countdown;
+  let countdownInterval = setInterval(()=>{
+    countdown--;
+    if(countdown>0){
+      messageDisplay.innerText = countdown;
+    }else{
+      messageDisplay.innerText = '시작!';
+      setTimeout(()=>{ messageDisplay.style.display='none'; loop(); }, 1000);
+      clearInterval(countdownInterval);
+    }
+  },1000);
+}
+
+function changeLight() {
+  if(light === 'green') { light = 'orange'; setTimeout(changeLight, 800); }
+  else if(light==='orange'){ light='red'; setTimeout(changeLight, 2500); }
+  else { light = 'green'; setTimeout(changeLight, 5000); }
+}
+setTimeout(changeLight, 5000);
+
+function drawCar() {
+  ctx.fillStyle = 'red';
+  ctx.fillRect(car.x, car.y, car.width, car.height);
+  ctx.fillStyle='white'; ctx.fillRect(car.x+car.width*0.2, car.y+car.height*0.15, car.width*0.6, car.height*0.35);
+}
+
+function drawRoad() {
+  const roadX = W*0.25;
+  const roadWidth = W*0.5;
+  ctx.fillStyle='#333'; ctx.fillRect(roadX,0,roadWidth,H);
+  ctx.strokeStyle='white'; ctx.setLineDash([20,20]); ctx.lineWidth=5;
+  ctx.beginPath();
+  for(let y=roadOffset;y<H;y+=40){ ctx.moveTo(W/2,y); ctx.lineTo(W/2,y+20); }
+  ctx.stroke(); ctx.setLineDash([]);
+  for(let i=0;i<5;i++){
+    ctx.fillStyle='green'; ctx.fillRect(30,(i*150+roadOffset)%H,40,60);
+    ctx.fillStyle='brown'; ctx.fillRect(W-80,(i*200+roadOffset)%H,50,80);
+  }
+}
+
+function drawLight(){
+  ctx.fillStyle='black'; ctx.fillRect(W-100,20,70,150);
+  ctx.beginPath(); ctx.arc(W-65,50,25,0,2*Math.PI); ctx.fillStyle=(light==='red'?'red':(light==='orange'?'orange':'gray')); ctx.fill();
+  ctx.beginPath(); ctx.arc(W-65,100,25,0,2*Math.PI); ctx.fillStyle=(light==='green'?'green':'gray'); ctx.fill();
+}
+
+function update(){
+  if(moving){
+    if(light==='red'){ endGame(); return; }
+    roadOffset +=5; score +=0.1;
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawRoad();
+  drawCar();
+  drawLight();
+}
+
+function loop(){
+  if(!gameOver){
+    update();
+    draw();
+    scoreDisplay.innerText = Math.floor(score)+' km';
+    requestAnimationFrame(loop);
+  }
+}
+
+function endGame(){
+  gameOver=true;
+  messageDisplay.innerText='게임 오버!\n총 '+Math.floor(score)+' km\n화면 터치하면 다시 시작';
+  messageDisplay.style.display='block';
+}
+
+function resetGame(){
+  score=0; roadOffset=0; moving=false; gameOver=false; countdown=3;
+  scoreDisplay.innerText='0 km';
+  messageDisplay.style.display='none';
+  light='green'; clearTimeout(window.lightTimeout); window.lightTimeout = setTimeout(changeLight,5000);
+  startCountdown();
+}
+
+canvas.addEventListener('click',()=>{ if(gameOver) resetGame(); else moving = !moving; });
+window.addEventListener('resize',()=>{ W=window.innerWidth; H=window.innerHeight; canvas.width=W; canvas.height=H; car.x=W/2-40; car.y=H-120; });
+
+startCountdown();
+</script>
+</body>
+</html>
